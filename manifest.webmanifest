@@ -1,0 +1,19 @@
+{
+  "id": "./v1.2/",
+  "name": "हमारा PDF Reader",
+  "short_name": "PDF Reader",
+  "description": "हिंदी और English PDF पढ़ें, OCR सुधारें और सुनें।",
+  "lang": "hi-IN",
+  "start_url": "./index.html?version=1.2",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4f7f7",
+  "theme_color": "#5b168f",
+  "categories": ["books", "education", "productivity"],
+  "icons": [
+    {"src":"icons/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"icons/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},
+    {"src":"icons/icon-512-maskable.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+  ]
+}

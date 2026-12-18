@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="hi"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123f46"><meta name="description" content="हिंदी और English PDF पढ़ें, OCR टेक्स्ट सुधारें और सुनें।"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icons/icon-192.png">
+<title>हमारा PDF Reader</title>
+<style>
+:root{--teal:#167c80;--dark:#123f46;--ink:#1d2939;--muted:#667085;--line:#e4e7ec;--bg:#f4f7f7;--gold:#fff5d9}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Devanagari","Mangal",system-ui,sans-serif}
+header{background:var(--dark);color:#fff;padding:15px 20px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+h1{font-size:22px;margin:0}header small{opacity:.85}main{max-width:1400px;margin:18px auto;padding:0 14px;display:grid;grid-template-columns:330px minmax(0,1fr);gap:16px}
+.panel,.reader{background:#fff;border:1px solid var(--line);border-radius:14px;padding:15px;box-shadow:0 2px 8px #1018280a}
+h2{font-size:17px;margin:0 0 12px}.muted{font-size:13px;color:var(--muted);line-height:1.5}
+button,.upload{border:0;border-radius:9px;padding:10px 12px;background:var(--teal);color:white;font-weight:650;cursor:pointer;font-size:14px}
+button.secondary{background:#e8f1f1;color:#14545a}button.danger{background:#fff0ed;color:#9b2c20}button:disabled{opacity:.4;cursor:not-allowed}
+input[type=file]{display:none}.upload{display:block;text-align:center;margin:10px 0}.controls{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
+label{display:block;font-size:13px;margin:12px 0 5px}select,input[type=text]{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:white;font:inherit}
+input[type=range]{width:100%}textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:9px;background:white;font:inherit;line-height:1.85;resize:vertical}
+.status{padding:10px;border-radius:8px;background:#eff8f8;font-size:13px;margin-top:12px;line-height:1.5;min-height:44px;overflow-wrap:anywhere}
+.progress{height:7px;background:#e9eeee;border-radius:8px;overflow:hidden;margin-top:9px}.progress div{height:100%;width:0;background:var(--teal);transition:width .15s}
+.reader{min-height:700px;display:flex;flex-direction:column}.top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:10px}
+#scanCanvas{display:block;max-width:100%;max-height:340px;margin:12px auto 5px;border:1px solid #eee}
+#editText{min-height:260px;font-size:18px}.pager{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:12px;margin-top:10px}
+.warn{display:none;background:var(--gold);color:#805000;padding:8px;border-radius:8px;font-size:12px;margin:8px 0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:12px 0}.stat{background:#f6f8f8;border-radius:9px;padding:9px}.stat b{display:block;font-size:18px}.stat span{font-size:11px;color:var(--muted)}
+.help{font-size:12px;color:var(--muted);line-height:1.5}.section{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+@media(max-width:850px){main{grid-template-columns:1fr}.reader{min-height:600px}.stats{grid-template-columns:repeat(3,1fr)}}
+</style></head><body>
+<header><div><h1>हमारा PDF Reader</h1><small>Hindi + English · PDF Reader & Audio · संस्करण 1.2</small></div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button id="installApp" class="secondary" style="display:none">ऐप इंस्टॉल करें</button><div id="fileName">कोई PDF चुनी नहीं गई</div></div></header>
+<main>
+<aside class="panel">
+<h2>पुस्तक और प्रक्रिया</h2>
+<label class="upload" for="pdfFile">📖 PDF पुस्तक चुनें</label><input id="pdfFile" type="file" accept="application/pdf">
+<div class="muted">हिंदी और English दोनों PDF का OCR करें। टेक्स्ट जाँचें, सुधारें और अपनी पसंद की आवाज़ से सुनें।</div>
+<label for="ocrLanguage">OCR भाषा</label><select id="ocrLanguage"><option value="hin+eng" selected>हिंदी + English (दोनों)</option><option value="hin">केवल हिंदी</option><option value="eng">केवल English</option></select><div class="help">मिश्रित हिंदी-अंग्रेज़ी पुस्तक के लिए पहला विकल्प रखें।</div>
+<label for="ocrQuality">स्कैन की गुणवत्ता सुधार</label><select id="ocrQuality"><option value="enhanced" selected>स्कैन साफ़ करके OCR (सुझावित)</option><option value="normal">सामान्य OCR (मूल तरीका)</option></select><div class="help">हल्के, धुंधले या स्कैन किए हुए पेज के लिए पहला विकल्प रखें। तुलना के लिए दूसरा विकल्प चुन सकते हैं। मूल PDF में कोई बदलाव नहीं होगा।</div>
+<div class="section"><h2>हिंदी OCR सुधार शब्द-संग्रह</h2><div class="help">जिस गलत शब्द को आप एक बार सही करके यहाँ सिखाएँगे, अगली बार OCR में वही गलती आएगी तो ऐप उसे अपने आप ठीक करेगा। सुधार केवल पूरे शब्द/वाक्यांश पर लागू होगा।</div><label for="wrongWord">OCR में गलत शब्द</label><input id="wrongWord" type="text" placeholder="जैसे: फै ली"><label for="rightWord">सही शब्द</label><input id="rightWord" type="text" placeholder="जैसे: फैली"><div class="controls"><button id="learnCorrection" class="secondary">यह सुधार याद रखें</button><button id="applyCorrections" class="secondary">मौजूदा टेक्स्ट पर लागू करें</button></div><div class="help" id="correctionCount">अभी कोई व्यक्तिगत सुधार याद नहीं किया गया है।</div></div>
+<div class="stats"><div class="stat"><b id="totalPages">—</b><span>कुल पेज</span></div><div class="stat"><b id="donePages">0</b><span>OCR पूरे</span></div><div class="stat"><b id="reviewPages">0</b><span>जाँच बाकी</span></div></div>
+<div class="controls"><button id="batchOcr" disabled>पूरी पुस्तक का OCR</button><button id="pauseBatch" class="secondary" disabled>रोकें</button></div>
+<div class="controls"><button id="resumeBatch" class="secondary" disabled>आगे जारी रखें</button><button id="exportTxt" class="secondary" disabled>TXT डाउनलोड</button></div>
+<div class="controls"><button id="exportJson" class="secondary" disabled>प्रोजेक्ट बैकअप</button><button id="importJson" class="secondary">बैकअप खोलें</button><input id="jsonFile" type="file" accept="application/json" hidden></div>
+<div class="status" id="status">PDF चुनें। पहली बार OCR के लिए इंटरनेट आवश्यक है।</div><div class="progress"><div id="bar"></div></div>
+<div class="section"><h2>ऑडियो नियंत्रण</h2>
+<div class="controls"><button id="play" disabled>▶ पढ़ें</button><button id="pause" class="secondary" disabled>Ⅱ Pause</button><button id="resume" class="secondary" disabled>▶ Resume</button><button id="stop" class="secondary" disabled>■ बंद</button></div><label for="sessionEnd">इस सत्र का अंतिम पेज (अधिकतम 50 पेज)</label><input id="sessionEnd" type="number" min="1" max="50" value="35"><div class="help">सामान्य सत्र 35 पेज का रहेगा। जरूरत हो तो 50 तक चुन सकते हैं। अगली बार वहीं से आगे शुरू करें।</div>
+<label for="voiceHi">हिंदी आवाज़</label><select id="voiceHi"><option>Hindi voice खोजी जा रही है…</option></select>
+<label for="voiceEn">English आवाज़ (Indian accent)</label><select id="voiceEn"><option>Indian English voice खोजी जा रही है…</option></select>
+<div class="help" id="voiceHelp">उपलब्ध आवाज़ें आपके Windows/Edge और डिवाइस पर निर्भर करती हैं। यदि Indian English आवाज़ उपलब्ध नहीं होगी तो यहाँ बताया जाएगा। मिश्रित टेक्स्ट में ऐप भाषा पहचानकर संबंधित आवाज़ चुनने का प्रयास करेगा।</div>
+<label for="rate">गति: <span id="rateVal">0.90×</span></label><input id="rate" type="range" min=".65" max="1.3" step=".05" value=".9">
+</div>
+<div class="section">
+<h2>Microsoft Edge Natural Voice</h2>
+<div class="muted">Edge की अपनी Natural Voices से हिंदी या English सुनने के लिए चुने हुए OCR पेजों का Reading Document बनाएँ। यह मुफ्त bridge है; कोई API Key या कार्ड नहीं चाहिए।</div>
+<label for="edgeFrom">किस पेज से</label><input id="edgeFrom" type="number" min="1" value="1">
+<label for="edgeTo">किस पेज तक</label><input id="edgeTo" type="number" min="1" value="1">
+<div class="controls">
+<button id="edgeOpen" class="secondary" disabled>Edge में सुनने के लिए खोलें</button>
+<button id="edgeDownload" class="secondary" disabled>Reading HTML डाउनलोड</button>
+</div>
+<div class="help">खुलने वाले पेज में Edge का Read aloud शुरू करें: Ctrl + Shift + U या ⋯ > More tools > Read aloud। Voice options में उपलब्ध हिंदी या Indian English आवाज़ और गति चुनें। यह Edge का अपना Read Aloud है; Reader उसे सीधे नियंत्रित नहीं करता।</div>
+<div id="edgeStatus" class="status">पहले जिन पेजों को सुनना है उनका OCR पूरा करें। फिर पेज रेंज चुनें।</div>
+</div>
+<div class="section help">महत्वपूर्ण: हिंदी + English OCR, टेक्स्ट संपादन, ब्राउज़र में सुरक्षित प्रगति और TXT/JSON बैकअप उपलब्ध हैं। इस संस्करण में स्कैन साफ़ करके OCR करने का विकल्प जोड़ा गया है। हिंदी शब्दों का अर्थ के अनुसार स्वतः सुधार अभी परीक्षणाधीन है; संदिग्ध शब्द बिना आपकी पुष्टि नहीं बदले जाएँगे।</div>
+</aside>
+<section class="reader">
+<div class="top"><strong id="bookTitle">मूल PDF पेज और पुस्तक टेक्स्ट</strong><span id="pageCount" class="muted">PDF पेज — / —</span></div>
+<canvas id="scanCanvas"></canvas>
+<div class="controls"><button id="ocrCurrent" disabled>इस पेज का OCR</button><button id="savePage" class="secondary" disabled>पेज सुधार सुरक्षित करें</button><button id="prev" class="secondary" disabled>← पिछला पेज</button><button id="next" class="secondary" disabled>अगला पेज →</button></div>
+<div id="warn" class="warn"></div>
+<label for="editText"><b>पूरा पेज टेक्स्ट — यहाँ सुधार करें</b></label>
+<textarea id="editText" placeholder="इस पेज का OCR टेक्स्ट यहाँ दिखाई देगा।"></textarea>
+<div class="pager"><span class="muted" id="pageLabel">—</span><span class="muted">सुधार अपने आप नहीं होंगे; आप पुष्टि करेंगे।</span></div>
+</section></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+const $=id=>document.getElementById(id);
+let pdf=null,page=1,fileName="",worker=null,workerLang="",db=null,records={},batchRunning=false,batchPause=false,gen=0,mode="idle",utterances=[],uIndex=0,voices=[],renderTask=null,sessionEndPage=null;
+const status=t=>$("status").textContent=t;
+function updateStats(){let vals=Object.values(records),done=vals.filter(x=>x.text!==undefined).length,review=vals.filter(x=>x.text!==undefined&&!x.reviewed).length;$("totalPages").textContent=pdf?pdf.numPages:"—";$("donePages").textContent=done;$("reviewPages").textContent=review;$("bar").style.width=(pdf?done/pdf.numPages*100:0)+"%";$("exportTxt").disabled=!done;$("exportJson").disabled=!done}
+function fillVoiceSelect(id,list,emptyText){let sel=$(id),old=sel.value;sel.innerHTML="";if(!list.length){sel.innerHTML=`<option value="">${emptyText}</option>`;return}list.forEach((v,i)=>{let o=document.createElement("option");o.value=i;o.textContent=`${v.name} (${v.lang})`;sel.appendChild(o)});if(old!==""&&Number(old)<list.length)sel.value=old}
+let hindiVoices=[],indianEnglishVoices=[],otherEnglishVoices=[];
+function voiceLoad(){voices=speechSynthesis.getVoices();hindiVoices=voices.filter(v=>/^hi([_-]|$)/i.test(v.lang));indianEnglishVoices=voices.filter(v=>/^en[-_]IN$/i.test(v.lang));otherEnglishVoices=voices.filter(v=>/^en([_-]|$)/i.test(v.lang)&&!/^en[-_]IN$/i.test(v.lang));fillVoiceSelect("voiceHi",hindiVoices,"इस डिवाइस पर हिंदी आवाज़ नहीं मिली");fillVoiceSelect("voiceEn",indianEnglishVoices,"Indian English आवाज़ उपलब्ध नहीं मिली");if(!indianEnglishVoices.length&&otherEnglishVoices.length)$("voiceHelp").textContent="इस डिवाइस पर Indian English आवाज़ नहीं मिली। कुछ अन्य English voices उपलब्ध हैं, लेकिन उनका accent भारतीय नहीं भी हो सकता है।";else if(!indianEnglishVoices.length)$("voiceHelp").textContent="इस डिवाइस पर अभी Indian English आवाज़ उपलब्ध नहीं दिख रही। Edge Read Aloud में Voice options भी जाँच सकते हैं।";else $("voiceHelp").textContent="हिंदी और Indian English आवाज़ें उपलब्ध सूची से चुनी जा सकती हैं। मिश्रित टेक्स्ट में ऐप भाषा पहचानकर संबंधित आवाज़ चुनने का प्रयास करेगा।"}
+speechSynthesis.onvoiceschanged=voiceLoad;voiceLoad();
+async function openDB(){return new Promise((resolve,reject)=>{let r=indexedDB.open("HamaraPDFReaderBilingual12",1);r.onupgradeneeded=()=>r.result.createObjectStore("books",{keyPath:"key"});r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
+async function saveProject(){if(!db)return;return new Promise((resolve,reject)=>{let tx=db.transaction("books","readwrite");tx.objectStore("books").put({key:fileName,records});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
+async function loadProject(){if(!db)return;return new Promise(resolve=>{let r=db.transaction("books").objectStore("books").get(fileName);r.onsuccess=()=>{records=r.result?.records||{};resolve()};r.onerror=()=>resolve()})}
+// उपयोगकर्ता द्वारा सिखाए गए सटीक शब्द-सुधार इस डिवाइस पर ही सुरक्षित रहते हैं।
+const CORRECTION_KEY="hamaraPdfReaderHindiCorrections12";
+function getCorrections(){try{return JSON.parse(localStorage.getItem(CORRECTION_KEY)||"{}")}catch(e){return {}}}
+function showCorrectionCount(){let d=getCorrections(),n=Object.keys(d).length;$("correctionCount").textContent=n?`${n} व्यक्तिगत हिंदी सुधार याद हैं। अगली OCR प्रक्रिया में लागू होंगे।`:"अभी कोई व्यक्तिगत सुधार याद नहीं किया गया है।"}
+function applyLearnedCorrections(text){let d=getCorrections(),out=String(text||"");for(let wrong of Object.keys(d).sort((a,b)=>b.length-a.length)){let right=d[wrong];if(!wrong||!right)continue;let escaped=wrong.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");try{let re=new RegExp(`(^|[^\\p{L}\\p{N}])(${escaped})(?=$|[^\\p{L}\\p{N}])`,"gu");out=out.replace(re,(m,pre)=>pre+right)}catch(e){}}return out}
+$("learnCorrection").onclick=()=>{let wrong=$("wrongWord").value.trim(),right=$("rightWord").value.trim();if(!wrong||!right||wrong===right){status("दोनों शब्द भरें और अलग-अलग सही/गलत शब्द दें।");return}let d=getCorrections();d[wrong]=right;localStorage.setItem(CORRECTION_KEY,JSON.stringify(d));$("wrongWord").value="";$("rightWord").value="";showCorrectionCount();status(`सुधार याद कर लिया: ${wrong} → ${right}`)};
+$("applyCorrections").onclick=()=>{let t=$("editText").value,corrected=applyLearnedCorrections(t);if(t===corrected){status("इस टेक्स्ट में याद किए गए सुधार नहीं मिले।");return}$("editText").value=corrected;flag(corrected);status("याद किए गए सुधार मौजूदा टेक्स्ट पर लागू किए गए। सही होने पर ‘पेज सुधार सुरक्षित करें’ दबाएँ।")};
+showCorrectionCount();
+async function getWorker(){let wanted=$("ocrLanguage").value||"hin+eng";if(worker&&workerLang===wanted)return worker;if(worker){try{await worker.terminate()}catch(e){}worker=null}if(!window.Tesseract)throw Error("OCR library नहीं लोड हुई। इंटरनेट connection जाँचें।");status((wanted.includes("eng")?"Hindi + English":"Hindi/English")+" OCR इंजन लोड हो रहा है… पहली बार भाषा डेटा डाउनलोड होगा।");worker=await Tesseract.createWorker(wanted,1,{logger:m=>{if(m.status==="loading language traineddata")status("OCR भाषा डेटा डाउनलोड हो रहा है…");if(m.status==="recognizing text")status("OCR पहचान: "+Math.round((m.progress||0)*100)+"%")}});workerLang=wanted;return worker}
+$("ocrLanguage").onchange=async()=>{if(worker){try{await worker.terminate()}catch(e){}worker=null;workerLang=""}status("OCR भाषा बदल दी गई है। अगली बार OCR शुरू करने पर नया भाषा इंजन लोड होगा।")};
+$("pdfFile").onchange=async e=>{let f=e.target.files[0];if(!f)return;stopAudio();try{if(!window.pdfjsLib)throw Error("PDF.js लोड नहीं हुई।");status("PDF खोली जा रही है…");pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;fileName=f.name;$("fileName").textContent=f.name;$("bookTitle").textContent=f.name;page=Number(localStorage.getItem("hvline:last:"+f.name))||1;db=await openDB();await loadProject();["batchOcr","ocrCurrent","savePage","play","pause","resume","stop","prev","next"].forEach(x=>$(x).disabled=false);await showPage();updateStats();status(`PDF तैयार: ${pdf.numPages} पेज। पुराना OCR रिकॉर्ड मिला हो तो वह लोड कर लिया गया है।`)}catch(err){status("PDF त्रुटि: "+err.message)}};
+async function showPage(){if(!pdf)return;page=Math.min(Math.max(1,page),pdf.numPages);localStorage.setItem("hvline:last:"+fileName,String(page));if(renderTask){try{renderTask.cancel()}catch(e){}}let p=await pdf.getPage(page),v0=p.getViewport({scale:1}),v=p.getViewport({scale:Math.min(1.8,1000/v0.width)}),c=$("scanCanvas");c.width=v.width;c.height=v.height;renderTask=p.render({canvasContext:c.getContext("2d"),viewport:v});try{await renderTask.promise}catch(e){}renderTask=null;$("pageCount").textContent=`PDF पेज ${page} / ${pdf.numPages}`;$("pageLabel").textContent=`${page} / ${pdf.numPages}`;$("edgeFrom").value=page;$("edgeTo").value=page;$("edgeFrom").max=pdf.numPages;$("edgeTo").max=pdf.numPages;$("edgeOpen").disabled=false;$("edgeDownload").disabled=false;$("prev").disabled=page===1;$("next").disabled=page===pdf.numPages;$("editText").value=records[page]?.text||"";flag($("editText").value)}
+function flag(t){let weird=[...t].filter(c=>/[0-9&{}\[\]#@*_+=<>|~]/.test(c)).length;let w=$("warn");if(t.length>40&&weird/t.length>.035){w.style.display="block";w.textContent="इस पेज में कुछ अंक/विशेष चिह्न हैं। इन्हें मूल PDF से मिलाकर जाँचें।"}else w.style.display="none"}
+function normalizeOcr(raw){return raw.replace(/\r/g,"").split(/\n\s*\n+/).map(p=>p.split(/\n/).map(x=>x.trim()).filter(Boolean).join(" ")).filter(Boolean).join("\n\n").trim()}
+function enhanceScanCanvas(source){
+  // स्कैन के हल्के अक्षरों को गहरा और पृष्ठभूमि को साफ करने का स्थानीय तरीका।
+  // यह केवल अस्थायी OCR प्रति बनाता है; मूल PDF/दिखने वाला पेज नहीं बदलता।
+  let w=source.width,h=source.height,out=document.createElement("canvas");out.width=w;out.height=h;
+  let ctx=out.getContext("2d",{willReadFrequently:true});ctx.drawImage(source,0,0);
+  let im=ctx.getImageData(0,0,w,h),d=im.data,hist=new Uint32Array(256),gray=new Uint8Array(w*h);
+  for(let i=0,j=0;i<d.length;i+=4,j++){let g=Math.round(.299*d[i]+.587*d[i+1]+.114*d[i+2]);gray[j]=g;hist[g]++;}
+  // Otsu threshold: अलग-अलग स्कैन की रोशनी के अनुसार सीमा चुनता है।
+  let total=gray.length,sum=0;for(let i=0;i<256;i++)sum+=i*hist[i];
+  let sumB=0,wB=0,maxVar=-1,threshold=180;
+  for(let t=0;t<256;t++){wB+=hist[t];if(!wB)continue;let wF=total-wB;if(!wF)break;sumB+=t*hist[t];let mB=sumB/wB,mF=(sum-sumB)/wF;let v=wB*wF*(mB-mF)*(mB-mF);if(v>maxVar){maxVar=v;threshold=t;}}
+  // बहुत हल्के पन्नों पर threshold को थोड़ा उदार रखें ताकि मात्राएँ न मिटें।
+  threshold=Math.max(145,Math.min(215,threshold+8));
+  for(let i=0,j=0;i<d.length;i+=4,j++){let v=gray[j]>threshold?255:0;d[i]=d[i+1]=d[i+2]=v;d[i+3]=255;}
+  ctx.putImageData(im,0,0);return out;
+}
+async function ocrPage(n,force=false){
+  if(!force&&records[n]?.text!==undefined)return records[n].text;
+  let p=await pdf.getPage(n),vp=p.getViewport({scale:3.0}),c=document.createElement("canvas");
+  c.width=Math.round(vp.width);c.height=Math.round(vp.height);
+  await p.render({canvasContext:c.getContext("2d",{willReadFrequently:true}),viewport:vp}).promise;
+  let enhanced=$("ocrQuality")?.value!=="normal";
+  let w=await getWorker();status(`पेज ${n}/${pdf.numPages} का ${enhanced?"बहु-परीक्षण स्कैन-सुधार ":"सामान्य "}OCR…`);
+  // मूल रंगीन/ग्रे पेज और साफ़ की हुई प्रति दोनों जाँचें; अधिक confidence वाला परिणाम लें।
+  let first=await w.recognize(c,{tessedit_pageseg_mode:Tesseract.PSM.AUTO});
+  let chosen=first,chosenPass="मूल पेज";
+  if(enhanced){let cleaned=enhanceScanCanvas(c);let second=await w.recognize(cleaned,{tessedit_pageseg_mode:Tesseract.PSM.AUTO});if((second.data.confidence??0)>(first.data.confidence??0)){chosen=second;chosenPass="स्कैन साफ़ प्रति"}}
+  let rawText=normalizeOcr(chosen.data.text||"");
+  let text=applyLearnedCorrections(rawText);
+  records[n]={text,rawText,reviewed:false,confidence:chosen.data.confidence??null,ocrMode:enhanced?"multi-pass":"normal",ocrPass:chosenPass};
+  await saveProject();updateStats();return text;
+}
+$("ocrCurrent").onclick=async()=>{try{$("editText").value=await ocrPage(page,true);flag($("editText").value);status(`पेज ${page} का OCR पूरा।`)}catch(e){status("OCR त्रुटि: "+e.message)}};
+$("savePage").onclick=async()=>{records[page]={...(records[page]||{}),text:$("editText").value.trim(),reviewed:true};await saveProject();flag($("editText").value);updateStats();status(`पेज ${page} का सुधारा टेक्स्ट सुरक्षित हुआ।`)};
+async function runBatch(){if(!pdf||batchRunning)return;batchRunning=true;batchPause=false;$("batchOcr").disabled=true;$("pauseBatch").disabled=false;$("resumeBatch").disabled=true;try{await getWorker();for(let n=1;n<=pdf.numPages;n++){if(batchPause)break;if(records[n]?.text!==undefined)continue;await ocrPage(n);status(`पूरी पुस्तक OCR: ${n}/${pdf.numPages} पेज पूरे।`)}status(batchPause?"OCR रोका गया। आगे जारी रखें दबाएँ।":"पूरी पुस्तक का OCR पूरा हुआ। अब पेज जाँचें और सुधारें।")}catch(e){status("Batch OCR रुक गया: "+e.message)}finally{batchRunning=false;$("batchOcr").disabled=false;$("pauseBatch").disabled=true;$("resumeBatch").disabled=false;updateStats()}}
+$("batchOcr").onclick=runBatch;$("pauseBatch").onclick=()=>{batchPause=true;$("pauseBatch").disabled=true};
+$("resumeBatch").onclick=runBatch;
+async function move(n){if(!pdf||n<1||n>pdf.numPages)return;let was=mode==="play";gen++;speechSynthesis.cancel();mode=was?"play":"idle";page=n;await showPage();if(was)playPage(gen);else status(`पेज ${page} खुला।`)}
+$("prev").onclick=()=>move(page-1);$("next").onclick=()=>move(page+1);
+function download(name,blob){let a=document.createElement("a"),u=URL.createObjectURL(blob);a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1500)}
+$("exportTxt").onclick=()=>{let out=[];for(let n=1;n<=pdf.numPages;n++){if(records[n]?.text)out.push(`पृष्ठ ${n}\n${records[n].text}`)}download(fileName.replace(/\.pdf$/i,"")+"_OCR.txt",new Blob([out.join("\n\n"+"—".repeat(24)+"\n\n")],{type:"text/plain;charset=utf-8"}))};
+$("exportJson").onclick=()=>download(fileName.replace(/\.pdf$/i,"")+"_project.json",new Blob([JSON.stringify({fileName,totalPages:pdf.numPages,records},null,2)],{type:"application/json"}));
+$("importJson").onclick=()=>$("jsonFile").click();$("jsonFile").onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());records=d.records||{};if(db)await saveProject();updateStats();await showPage();status("बैकअप टेक्स्ट लोड हुआ।")}catch(err){status("बैकअप नहीं खुला: "+err.message)}};
+function escapeHtml(t){return String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function languageOf(t){let h=(t.match(/[\u0900-\u097F]/g)||[]).length,e=(t.match(/[A-Za-z]/g)||[]).length;return e>h?"en-IN":"hi"}
+function chosenVoiceFor(t){let lang=languageOf(t);if(lang==="en-IN"){let v=indianEnglishVoices[Number($("voiceEn").value)];return v||otherEnglishVoices[0]||null}return hindiVoices[Number($("voiceHi").value)]||null}
+function makeEdgeDocument(){
+  if(!pdf) throw Error("पहले PDF खोलें।");
+  let from=Math.max(1,Number($("edgeFrom").value)||1),to=Math.min(pdf.numPages,Number($("edgeTo").value)||from);
+  if(from>to) throw Error("शुरुआती पेज, अंतिम पेज से बड़ा नहीं होना चाहिए।");
+  let missing=[],sections=[];
+  for(let n=from;n<=to;n++){
+    let t=records[n]?.text;
+    if(t===undefined||!String(t).trim()){missing.push(n);continue;}
+    let lang=languageOf(t);sections.push(`<section><h2>पृष्ठ ${n}</h2><div class="booktext" lang="${lang}">${escapeHtml(t).replace(/\n/g,"<br>")}</div></section>`);
+  }
+  if(missing.length) throw Error(`इन पेजों का OCR अभी उपलब्ध नहीं है: ${missing.join(", ")}। पहले इन पेजों का OCR करें और सुधार सुरक्षित करें।`);
+  if(!sections.length) throw Error("चुने हुए पेजों में पढ़ने योग्य टेक्स्ट नहीं मिला।");
+  let title=escapeHtml(fileName||"PDF पुस्तक");
+  return `<!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} — Edge Reading</title><style>body{max-width:900px;margin:36px auto;padding:0 22px;color:#20252b;background:#fff;font-family:"Noto Sans Devanagari","Mangal",Arial,sans-serif;line-height:2;font-size:21px}h1{font-size:25px;line-height:1.4;border-bottom:1px solid #ddd;padding-bottom:14px}h2{font-size:17px;color:#667085;margin:30px 0 8px}.booktext{white-space:normal}section{margin-bottom:28px}@media(max-width:600px){body{font-size:19px;margin:18px auto;padding:0 16px}}</style></head><body><h1>${title}<br><small>पृष्ठ ${from} से ${to}</small></h1>${sections.join("")}</body></html>`;
+}
+function edgeHtmlBlob(){return new Blob([makeEdgeDocument()],{type:"text/html;charset=utf-8"})}
+$("edgeOpen").onclick=()=>{
+  try{
+    let blob=edgeHtmlBlob(),url=URL.createObjectURL(blob),tab=window.open(url,"_blank");
+    if(!tab){$("edgeStatus").textContent="नया टैब खुलने से रोका गया। इस साइट के लिए Pop-ups Allow करें या Reading HTML डाउनलोड करें।";return}
+    $("edgeStatus").textContent="Reading Document खुल गया। Edge में Ctrl + Shift + U दबाएँ या ⋯ > More tools > Read aloud चुनें। Voice options में हिंदी या Indian English आवाज़ और गति चुनें।";
+    setTimeout(()=>URL.revokeObjectURL(url),120000);
+  }catch(e){$("edgeStatus").textContent=e.message}
+};
+$("edgeDownload").onclick=()=>{
+  try{
+    let blob=edgeHtmlBlob(),url=URL.createObjectURL(blob),a=document.createElement("a");
+    a.href=url;a.download=(fileName||"Hindi_Book").replace(/\.pdf$/i,"")+"_Edge_Reading.html";a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),5000);
+    $("edgeStatus").textContent="Reading HTML डाउनलोड हो गया। इसे Microsoft Edge में खोलें और Ctrl + Shift + U दबाएँ।";
+  }catch(e){$("edgeStatus").textContent=e.message}
+};
+// केवल आवाज़ के लिए उच्चारण-सहायता: मूल OCR/संपादित टेक्स्ट जस का तस रहता है।
+// कुछ ब्राउज़र हिन्दी आवाज़ अकेले शब्द "है" को गलत बोलती है; शून्य-चौड़ाई
+// विभाजक से उसी शब्द को TTS में अलग grapheme की तरह पढ़वाने का प्रयास।
+function speechText(t){return t.replace(/(^|[^\u0900-\u097F])है(?=$|[^\u0900-\u097F])/gu,"$1ह\u200Bै")}
+function chunks(t){let s=t.replace(/\s+/g," ").trim().split(/(?<=[।!?])\s+/u).filter(Boolean),a=[],b="";for(let x of s){if(b&&b.length+x.length>850){a.push(b);b=x}else b+=(b?" ":"")+x}if(b)a.push(b);return a}
+async function playPage(id){if(id!==gen||mode!=="play")return;try{let t=records[page]?.text;if(t===undefined)t=await ocrPage(page);if(id!==gen)return;$("editText").value=t;flag(t);utterances=chunks(t);uIndex=0;speakChunk(id)}catch(e){mode="idle";status("वाचन त्रुटि: "+e.message)}}
+function speakChunk(id){if(id!==gen||mode!=="play")return;if(uIndex>=utterances.length){if(page>=Math.min(sessionEndPage||pdf.numPages,pdf.numPages)){mode="idle";status(`सुनने का सत्र पूरा हुआ। पेज ${page} तक सुन लिया। अगली बार पेज ${page+1} से शुरू कर सकते हैं।`);return}page++;showPage().then(()=>playPage(id));return}let rawPhrase=utterances[uIndex],lang=languageOf(rawPhrase),phrase=lang==="en-IN"?rawPhrase:speechText(rawPhrase),u=new SpeechSynthesisUtterance(phrase);u.lang=lang==="en-IN"?"en-IN":"hi-IN";let v=chosenVoiceFor(phrase);if(v)u.voice=v;u.rate=Number($("rate").value);status(`पृष्ठ ${page}/${pdf.numPages} · ऑडियो भाग ${uIndex+1}/${utterances.length}`);u.onend=()=>{if(id===gen&&mode==="play"){uIndex++;speakChunk(id)}};u.onerror=e=>{if(id===gen){mode="paused";status("आवाज़ रुक गई: "+e.error)}};speechSynthesis.speak(u)}
+$("play").onclick=()=>{if(!pdf)return;if(mode==="paused"){resumeAudio();return}let end=Number($("sessionEnd").value)||35;end=Math.max(1,Math.min(50,end));sessionEndPage=Math.min(pdf.numPages,page+end-1);$("sessionEnd").value=sessionEndPage-page+1;gen++;speechSynthesis.cancel();mode="play";playPage(gen)};
+$("pause").onclick=()=>{if(mode!=="play")return;mode="paused";speechSynthesis.cancel();status("वाचन रोका गया। Resume वर्तमान ऑडियो भाग की शुरुआत से शुरू होगा।")};
+function resumeAudio(){if(mode!=="paused")return;mode="play";speakChunk(gen)}$("resume").onclick=resumeAudio;
+function stopAudio(){gen++;speechSynthesis.cancel();mode="idle";utterances=[];uIndex=0}
+$("stop").onclick=()=>{stopAudio();status("वाचन बंद है।")};
+$("rate").oninput=e=>$("rateVal").textContent=Number(e.target.value).toFixed(2)+"×";
+let installPrompt=null;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("installApp").style.display="inline-block"});$("installApp").onclick=async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$("installApp").style.display="none"};
+if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostname==="localhost")) navigator.serviceWorker.register("./sw.js").catch(()=>{});
+</script></body></html>
